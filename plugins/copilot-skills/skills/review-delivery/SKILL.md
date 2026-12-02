@@ -2,7 +2,7 @@
 name: review-delivery
 description: >
   Publish completed review results to GitHub, Azure DevOps or a local report.
-  Owns current inline anchors, rolling reports, votes, human-review labels,
+  Owns current inline anchors, rolling reports across pushes, votes, human-review labels,
   owned non-actionable thread closure and partial-write recovery.
   Use for full or focused reviews, eligible mechanical approvals and benchmark
   follow-ups. Not for generating findings, scheduling reviews, code changes
@@ -17,14 +17,15 @@ Reuse existing threads and the authorized report location without expanding writ
 
 ## Inputs and preparation
 
-Require the mode, assessed inputs, current revalidated inputs and explicit post/report-only scope.
-For a PR, include provider identity, target ref and merge base.
+Require the mode, assessed inputs and explicit post/report-only scope.
+For a PR, include provider identity and the reviewed head, target ref and merge base.
+Record the latest observed head and which inputs were revalidated. An observed head is not a reviewed head.
 For local inputs, include the caller's input digest.
 Accept saved report/review/thread IDs, pending operations, report location, marker and submission cooldown.
 
 | Mode | Required results |
 | --- | --- |
-| Full or focused review | Merged findings, coverage, outcome and full-review revision separate from later revalidated revisions |
+| Full or focused review | Merged findings, coverage, outcome and reviewed revision separate from any later revalidation |
 | Full Review Lens review | Also applicable public-contract, generated-surface, integration-test or benchmark reports and policy decisions |
 | Mechanical approval | The complete [lightweight evidence package](../review-lens/mechanical-approval.md#5-deliver-and-retain-evidence), not full-review coverage |
 | Benchmark follow-up | Pinned benchmark report, `review-perf` interpretation and prior delivery IDs |
@@ -44,14 +45,33 @@ Before drafting, make sure that supplied label decisions follow the [current-evi
 
 Before each provider write, including retries and thread-status changes:
 
-- Read live lifecycle and make sure that the head, target ref and merge base still match the revalidated inputs.
-- Stop writes for a closed or merged PR.
-- If scope changed, return pending work to the caller's [head-movement procedure](../review-lens/coordinator-reference.md#when-the-head-moves).
+- Confirm the PR identity and open state. Do not write to a closed, merged or unverified PR.
+- For claims about current code, inline anchors, votes, labels or thread status, match the live revisions to their evidence.
+- If revisions changed, apply the mode-specific rules. For full or focused reviews, [publish findings after a push](#publish-findings-after-a-push).
 - Require permission for that operation and honor its caller-defined cooldown.
 - Reconcile uncertain prior writes under [ownership and recovery](#ownership-and-recovery).
 
 Moving anchors alone does not revalidate stale findings.
 For local reports, make sure that the input digest still matches before returning current results.
+
+## Publish findings after a push
+
+Use the caller's [findings refresh](../review-lens/coordinator-reference.md#when-the-head-moves), including partial results.
+If the first push is detected here, perform that refresh with the saved findings. Do not wait for another reviewer.
+Use current inline threads only for findings confirmed at the live head. Omit proved fixes from current results.
+
+For each unchecked finding, put its evidence, impact and suggested fix in the authorized PR summary.
+Name its path and symbol at the last verified commit. Link an existing finding thread instead of posting its body twice.
+Use a separate section: `Found at <verified SHA>; not verified at <observed head>`.
+State why the later commit could not be checked. Never guess a line or count these findings as current.
+
+If source or the new merge base is unavailable, publish that summary without waiting for it.
+If another push invalidates pending writes, use the same summary instead of chasing the head again.
+Use the authorized rolling report, GitHub review body or PR comment, or unanchored ADO thread.
+Posting scope for the summary covers findings at named revisions unless the caller restricts it to current findings.
+Keep report-only mode local. Respect ownership, cooldowns and write limits.
+Use `COMMENT` on GitHub if submitting a review, or no vote on ADO. Give no overall verdict on the later head.
+Unchecked findings cannot authorize labels or thread resolution. Missing API evidence stays a coverage warning, not a publication blocker.
 
 ## Lightweight mechanical approval
 
@@ -86,21 +106,22 @@ Apply the common write gates and these additional limits:
 
 ## Reconcile inline findings
 
-Use the full current PR diff, not only the delta since the previous review.
+For inline comments, use the full current PR diff, not only the delta since the previous review.
 The commit delta revalidates findings. The cumulative diff supplies anchors.
 
 1. Read existing threads, replies, status and locations.
    Match root cause and symbol, including findings in top-level reports.
-   Return disputed, deferred or uncertain applicability to the caller instead of inventing a new finding or repeating analysis.
+   Return disputed or deferred feedback to the caller rather than posting a duplicate.
 2. Reuse an unresolved thread that represents a revalidated finding on current code.
    Provider line tracking alone does not prove applicability.
 3. Anchor unrepresented findings to the smallest relevant block in the cumulative diff, accounting for renames and moved lines.
    If an outdated thread no longer locates the block, link it from one current replacement.
    Do not replace threads the provider still maps correctly.
-4. Omit findings the caller proved fixed. Keep uncertain claims only as coverage limits.
+4. Omit findings the caller proved fixed. Distinguish speculation from a proved finding not verified after a push.
+   Keep speculation out of the report. Deliver the latter under [the push procedure](#publish-findings-after-a-push).
    Neither outcome authorizes editing or resolving another person's thread.
 5. Put full findings in the summary only without a valid anchor or when inline delivery is blocked.
-   State the exact limit and pending work. New commits and incomplete coverage are not anchor failures.
+   State the exact limit and pending work. Distinguish missing current evidence from a missing line anchor.
 
 Preserve evidence and corrections when locations change. Never anchor to unrelated code.
 Map generated-surface symbols to source anchors without changing their evidence.
@@ -109,7 +130,8 @@ Map generated-surface symbols to source anchors without changing their evidence.
 
 Use the caller's report location and marker under [ownership and recovery](#ownership-and-recovery).
 Recover an existing report ID before creating another.
-Rebuild from current results under the summary contract, not from preparation logs.
+Rebuild from the saved findings and their refresh results, not from preparation logs.
+Preserve newer verified results when reconciling an older draft.
 Include the caller's required revision and coverage fields, then its marker.
 
 Count only current applicable findings in unresolved inline threads.
@@ -175,7 +197,7 @@ No vote means no vote write, not a `NoVote` action that clears an existing vote.
 ## Provider publication
 
 Discover the available provider operations and schemas at runtime.
-Use the provider's current cumulative diff and exact revalidated revision.
+For inline comments, use the provider's current cumulative diff and exact revalidated revision.
 Prefer native review, comment, vote, label and thread-status operations over hand-built HTTP requests.
 If only a lower-level API is available, follow its discovered schema.
 
@@ -190,7 +212,7 @@ For inline findings:
 For each submitted review, comment, vote, label or status change, read back:
 
 - Body and provider author.
-- Revision or iteration association.
+- Revision or iteration association when the provider supplies one. For an unanchored report, confirm the revision names in its body.
 - File and range for inline findings.
 - Effective event, vote, label or thread status.
 
@@ -210,7 +232,7 @@ Record intended operations before writing and save returned IDs.
 After a timeout, interruption or failed read-back, inspect provider output before retrying.
 Recover only confirmed missing or rejected writes, never an uncertain creation.
 Read back each effect before marking it confirmed.
-If inputs move, keep confirmed IDs and return pending operations for revalidation.
+If inputs move, keep confirmed IDs. Apply the relevant mode's rules to pending writes only.
 
 Keep analysis completion separate from delivery completion.
 Unsupported votes, labels or anchors are explicit delivery limits, not lost analysis.
@@ -239,7 +261,7 @@ If the required write is unavailable or prohibited, report the label as unapplie
 After publication, apply the [owned-thread procedure](#close-owned-non-actionable-threads) and return one receipt:
 
 - Report/review URL and confirmed provider IDs.
-- Assessed and revalidated revisions, defect verdict and policy status.
+- Assessed and observed revisions, per-finding revalidation (or `not verified`), defect verdict if available, and policy status.
 - Compact coverage receipt and finding-to-thread map.
 - Confirmed vote/event, label and resolution states.
 - Pending operations, benchmark owner/state and remaining delivery limits.

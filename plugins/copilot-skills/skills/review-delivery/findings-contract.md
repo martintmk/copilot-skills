@@ -115,8 +115,8 @@ Do not remove findings, lower severity or hide material limits to meet a length 
 2. Include a compact coverage receipt from the coordinator's existing record.
    Name areas executed, ruled not relevant and blocked, with short reasons.
    Do not include worker IDs, per-file inventories or a second internal ledger.
-3. Record full-review and revalidated revisions separately after a findings-only
-   refresh. Say that later commits received no new-finding review.
+3. After a findings-only refresh, name the reviewed commit and the latest observed head.
+   Say that later commits received no new-finding review. Do not call an unread head revalidated.
 4. Include source-level public-contract, generated Rust surface or
    integration-test reports when those contracts were affected.
    Keep classifications, concise signatures and meaningful behavioral deltas.
@@ -126,6 +126,7 @@ Do not remove findings, lower severity or hide material limits to meet a length 
 6. Put findings without confirmed inline delivery in the summary, with the
    anchor or delivery limitation. For confirmed inline findings, give a count
    and thread links, not duplicate bodies.
+   Keep findings [not verified after a push](SKILL.md#publish-findings-after-a-push) separate from that current count.
 
 For unavailable contract evidence, write **Could not assess** and name the reason.
 A [best-effort review](../review-lens/coordinator-reference.md#best-effort-completion)
@@ -143,16 +144,22 @@ Do not publish stale reports as current, inaccessible local links, internal IDs,
 permission history, full inventories, logs or setup diagnostics.
 Do not publish an area ledger unless the user asks for it.
 
-One valid incomplete summary is:
+One valid incomplete summary after a push is:
 
 ```markdown
 **Posted by an AI agent**
 
 **Warning: Incomplete review**
 
-I reviewed the source-level contract, correctness, tests and documentation.
+I reviewed the source-level contract, correctness, tests and documentation at `a1b2c3d`.
 Generated Rust surface output could not be assessed because the required capture failed.
-No overall verdict is given. Tests and benchmarks were not run.
+The PR advanced to `d4e5f6a`. I could not read that revision. No overall verdict is given.
+Tests and benchmarks were not run.
+
+### Found at `a1b2c3d`; not verified at `d4e5f6a`
+
+In `src/report.rs`, `median` returns the upper middle value for an even sample.
+For `[2, 8]`, the report shows `8` instead of `5`. Use the mean of the two middle values.
 
 ### Generated Rust surface
 

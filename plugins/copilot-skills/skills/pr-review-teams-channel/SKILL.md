@@ -64,8 +64,8 @@ scheduled tick, not repeated status polling.
 | New head, retarget, changed merge base or new explicit request | Record due work. Coalesce to the latest revision and all unhandled requests. |
 | Target tip advances, but merge base and PR diff stay unchanged | Retain coverage. Refresh integration/CI facts, not every review area. |
 | Child is working | Record pending triggers. Do not dispatch another review. |
-| Complete analysis, partial delivery | Recover missing writes from saved results. Do not repeat the review. |
-| Source-preparation blocker | Retry only when the missing prerequisite changes. A new head or request does not clear an unchanged acquisition prohibition. |
+| Saved results, delivery outstanding | Recover missing writes in the same child. Deliver saved findings before any due full review, even without the latest source. |
+| Source-preparation blocker | Retry new source analysis only when the missing prerequisite changes. This does not block delivery recovery. |
 | Other incomplete analysis or known failure | Retry only after a revision/request change, a proven blocker change or an explicit retry request. |
 | Unchanged handled revision/request | Do nothing. |
 
@@ -77,22 +77,11 @@ Retain pending work until verified delivery accounts for it.
 
 ## Prepare source before dispatch
 
-The coordinator prepares source before launching or waking the review child.
+The coordinator prepares source before assigning new source analysis to the review child.
 Follow [Review Lens source preparation](../review-lens/SKILL.md#prepare-pr-source-before-review) for every due source review.
 That procedure owns commit acquisition, immutable inspection and preparation failures.
-
-1. Resolve the provider head, target ref and merge base against the verified PR repository.
-2. Make sure that the exact head and merge-base commits exist in the repository that the child will use.
-3. If either is missing and acquisition is authorized, perform one narrowly scoped fetch from the verified repository remote.
-   Do not fetch dependencies, install tools, run builds or alter existing checkout files or branches.
-4. Make sure that the acquired commit matches the provider head.
-   Use `git show` and `git diff` on immutable revisions, or an explicitly authorized isolated review worktree.
-5. Recheck the provider head before dispatch and publication.
-   If it moved, coalesce to the latest prepared revision under Review Lens.
-6. If acquisition is prohibited or fails, save a source-preparation blocker.
-   Do not start reviewers or publish an empty review.
-7. Retry only when the missing prerequisite changes.
-   A new PR head alone does not clear an unchanged acquisition prohibition.
+For delivery recovery, resume the same child with its saved findings and write IDs.
+Follow the [findings refresh](../review-lens/coordinator-reference.md#when-the-head-moves) instead of requiring a new checkout or review.
 
 If a child needs a separate repository, provision it idle without a kickoff.
 Prepare source there before sending its review assignment.
@@ -108,7 +97,7 @@ If another session already reviews this PR, defer dispatch until ownership is cl
 For GitHub, use the native PR-linked session capability.
 For ADO, create a child in the matching project with the canonical PR identity, not a GitHub-only opener.
 Use the discovered schemas for coordination and completion notifications.
-Send an autopilot kickoff only after source preparation succeeds.
+Send an autopilot kickoff for new source analysis only after source preparation succeeds.
 If the required child capability is absent, retain the request as blocked.
 
 The child owns PR writes through Review Delivery. The coordinator owns Teams
@@ -118,7 +107,8 @@ Relay human decisions from a blocked child instead of answering on the user's be
 Pass one compact assignment:
 
 > Run a full review of `<PR>` at `<head, target ref, merge base>` with `review-lens`.
-> Resume `<saved result>` if this is delivery recovery, not a new review.
+> For delivery recovery, resume `<saved result>` instead of starting a new review.
+> If the PR advanced, refresh the existing findings and deliver them in this run.
 > Apply `pr-review-teams-channel` reconciliation and `review-delivery`.
 > Prepared source: `<repository location, verified remote identity, head, target ref, merge base>`.
 > Allowed: narrowly scoped Git fetches from the verified PR repository
@@ -132,7 +122,7 @@ Pass one compact assignment:
 > Existing output: `<report ID, review IDs, finding/thread map, pending writes>`.
 > Triggers: `<unhandled request IDs>`. Other execution limits: `<confirmed limits>`.
 > Missing API captures: `<separate coverage gap, if any>`. Continue source review.
-> Return coverage revision, current revalidated revision, outcome, report URL/ID,
+> Return coverage revision, observed head, findings verified there or still unchecked, outcome, report URL/ID,
 > finding/thread map, confirmed publication, pending operations and benchmark state.
 
 Supply facts, not placeholders. Keep full bodies and logs in child-owned artifacts.
@@ -140,7 +130,8 @@ Do not replace the source permission statement with a blanket fetch or checkout 
 An explicit caller prohibition still applies and blocks acquisition, not unrelated prepared reviews.
 Record that blocker instead of claiming that the skill grants an exception.
 Do not add PR creation instructions to a review assignment.
-Match the [delivery receipt](../review-delivery/SKILL.md#human-review-label-and-completion) to the assigned revisions and pending writes.
+Match the [delivery receipt](../review-delivery/SKILL.md#human-review-label-and-completion) to the original coverage revision, observed head and pending writes.
+Do not treat the refresh as full coverage of the newer head.
 If receipt fields are missing, request those fields or write recovery from the same child.
 Do not import its full evidence or require another approval of its analysis.
 Retain any pending benchmark owner and state without delaying completed review reconciliation.
@@ -158,7 +149,8 @@ Follow its [rolling-report procedure](../review-delivery/SKILL.md#rolling-report
 
 1. Include reviewed head, target ref, merge base, coverage time and outcome.
    Use `### Current unresolved findings` for the finding section.
-   When no current or pending findings remain, write `No unresolved findings.`
+   Keep unchecked findings in Review Delivery's separate revision-qualified section.
+   Write `No unresolved findings.` only when no current, pending or unchecked findings remain.
 2. On GitHub, submit a review only for first delivery, a changed required event,
    or missing inline delivery. After the first, respect the configured cooldown.
    Until due, retain pending delivery in the rolling report.

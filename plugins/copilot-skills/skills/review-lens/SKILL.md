@@ -21,7 +21,7 @@ For a focused request, prepare only that area and still use Review Delivery.
 
 Before dispatching a source reviewer, prepare the exact PR revision.
 For a delegated review, the coordinator owns this prerequisite.
-Prepare source before launching or waking the child, not by sending newer commit IDs to an unprepared checkout.
+Prepare source before assigning new source analysis, not by sending newer commit IDs to an unprepared checkout.
 If the child needs a separate repository, provision it without a kickoff.
 Prepare source in that repository before sending the assignment.
 For a direct review, complete this gate before source analysis.
@@ -39,11 +39,12 @@ For a direct review, complete this gate before source analysis.
 4. Make sure that the acquired commit matches the provider head and that the merge base matches the resolved inputs.
    Read immutable revisions through `git show` and `git diff`.
    Use an isolated review worktree only with explicit authorization.
-5. Recheck the provider head before dispatch and publication.
-   If it moved, coalesce work to the latest prepared revision.
-   Prepare missing source before dispatch and revalidate affected findings before publication.
-6. If acquisition is prohibited or fails, record a source-preparation blocker.
-   Do not start reviewers or publish an empty review.
+5. Before dispatch, read the provider head again. If it moved, prepare the latest revision for new analysis.
+   If a push arrives during a review, keep completed work. The same session can inspect the newer commit.
+   Use the [findings refresh](coordinator-reference.md#when-the-head-moves) before delivery. Do not restart reviewers for a push.
+6. If acquisition is prohibited or fails, record which source analysis is blocked.
+   Do not start reviewers against missing source or publish an empty review.
+   This gate does not block delivery of saved findings.
    Return the missing commits, repository context and acquisition limit to the coordinator.
 7. Retry only when the missing prerequisite changes.
    A new PR head alone does not clear an unchanged acquisition prohibition.
@@ -167,6 +168,7 @@ classification, not automatically a defect or blocking finding.
 Keep input identity, evidence paths, material scopes, findings, reports and decisions in the existing review record.
 Retain confirmed and pending provider write IDs there.
 Before delivery, apply the [input-movement rules](coordinator-reference.md#when-the-head-moves), including the local input digest comparison.
+For a PR that advanced, deliver the saved findings even when the new source or required API output is unavailable.
 
 Invoke [Review Delivery](../review-delivery/SKILL.md#inputs-and-preparation) directly with these results and the authorized write scope.
 Pass the review mode explicitly. Do not present lightweight coverage as a full review.

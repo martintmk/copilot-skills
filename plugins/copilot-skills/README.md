@@ -93,7 +93,7 @@ Before dispatch, [source preparation](skills/review-lens/SKILL.md#prepare-pr-sou
 requires the exact provider head and merge base in the reviewer's repository.
 Authorized acquisition uses one narrowly scoped fetch from the verified PR remote without changing existing checkout files or branches.
 Missing source blocks dispatch and empty review publication.
-An unchanged acquisition prohibition remains blocked across new PR heads.
+It does not block delivery of findings from a commit that was reviewed.
 Missing API captures remain separate coverage gaps and do not prevent source review.
 Unknown relevance remains an open question, not an exclusion.
 Initial routing uses the complete path inventory and affected contracts.
@@ -121,6 +121,10 @@ The owning session invokes Review Delivery directly from the saved results.
 Delivery checks current provider state and reads back writes.
 Its [recovery procedure](skills/review-delivery/SKILL.md#ownership-and-recovery)
 retries missing writes without repeating completed analysis.
+If the PR advances, [refresh the existing findings](skills/review-lens/coordinator-reference.md#when-the-head-moves) instead of restarting the review.
+Omit confirmed fixes and keep confirmed defects inline at their current locations.
+If the new source is unavailable, [publish the findings at their last verified commit](skills/review-delivery/SKILL.md#publish-findings-after-a-push).
+Name the unchecked head and any missing API evidence. Do not give a verdict on that head.
 
 Every full or focused review uses `simple-english` for its user-facing text.
 Fast-path approval and escalation text uses it too.
@@ -130,7 +134,7 @@ Fast-path approval and escalation text uses it too.
 | Eligible mechanical PR | Lightweight approval with evidence, unchanged API, preserved tests and successful current checks. No full-review claim or benchmark report. |
 | Complete | Approves when clean or non-blocking. Only serious findings can request changes, and never after two distinct approvals. |
 | Incomplete | Comment with a warning that lists unreviewed topics; no verdict or vote. |
-| Refreshed after new commits | Recheck existing findings and keep them inline on current code. Comment-only, with full-coverage and refresh revisions separated. |
+| Refreshed after new commits | Comment only. Separate findings verified on current code from findings last verified at an earlier commit. |
 | Requester's or poster's own PR | Comment, no verdict. |
 | Report only | Nothing posted. |
 
@@ -246,7 +250,7 @@ One same-session automation polls every 15 minutes from a saved coverage boundar
 New replies to old roots count. A recent page alone does not prove complete coverage.
 
 Each PR has one owned child and one rolling report.
-The coordinator prepares source before launching or waking that child.
+The coordinator prepares source before assigning new analysis, not before resuming delivery of saved findings.
 Its handoff permits scoped source fetches and immutable inspection within the caller's authority.
 Builds, tests, benchmarks, dependency downloads and API captures need separate authorization.
 The child uses [Review Delivery](skills/review-delivery/SKILL.md#rolling-reports) for PR writes and returns a confirmed receipt.
