@@ -41,6 +41,7 @@ Do not repeat a command, reviewer handoff or setup attempt when no relevant inpu
 
 | Blocker | Adaptive response | Required boundary |
 | --- | --- | --- |
+| Source acquisition prohibited or failed | Retain the source-preparation blocker until its missing prerequisite changes | No reviewer dispatch or empty review publication |
 | Tool or setup failure | Diagnose the cause, use another supported tool or repair the prerequisite within existing permissions | Keep inputs and configuration comparable |
 | Reviewer or context limit | Continue directly, narrow the unfinished scope or transfer it with saved evidence | Do not repeat completed work |
 | Missing API or test evidence | Finish independent source review and retain proved observations | Do not claim the missing classification |
@@ -115,6 +116,15 @@ Give delegated work a clear objective, exact inputs, material scope, available e
 Include repository rules and execution limits.
 Keep large logs and inventories in artifacts.
 
+Before dispatch, complete [PR source preparation](SKILL.md#prepare-pr-source-before-review) in the repository that the reviewer will use.
+Pass the prepared head, target ref, merge base, repository location and verified remote identity.
+Include the source-acquisition permission statement from that procedure.
+Keep source acquisition separate from dependency downloads and executable evidence.
+Do not turn a build or checkout-change prohibition into a fetch ban.
+If the caller explicitly prohibits acquisition, retain that blocker instead of dispatching against missing source.
+New commit IDs do not repair an unavailable object database or clear an unchanged prohibition.
+Keep missing API captures as a coverage gap, not a prerequisite for source reviewers.
+
 Let the receiver choose its internal method.
 Request follow-up only for a precise gap, contradiction or changed input.
 Reuse saved valid work and avoid sending another reviewer to repeat the same scope.
@@ -178,6 +188,9 @@ Record their owner, inputs and state, then use Review Delivery for an authorized
 
 ## When the head moves
 
+Recheck the provider head before dispatch and publication.
+Coalesce pending work to the latest revision and complete [source preparation](SKILL.md#prepare-pr-source-before-review) before dispatch.
+Do not send newer commit IDs to a child whose source-preparation blocker remains unchanged.
 Revalidate against the new inputs before publication.
 Use the delta and affected-contract graph to decide what work must repeat.
 Reuse completed work only when its inputs and dependencies still match.
