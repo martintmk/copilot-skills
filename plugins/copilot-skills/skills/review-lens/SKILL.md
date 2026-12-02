@@ -17,6 +17,52 @@ Area skills own specialist judgment. This skill owns scope, evidence reuse,
 coverage and merged findings. [Review Delivery](../review-delivery/SKILL.md) owns publication.
 For a focused request, prepare only that area and still use Review Delivery.
 
+## Prepare PR source before review
+
+Before dispatching a source reviewer, prepare the exact PR revision.
+For a delegated review, the coordinator owns this prerequisite.
+Prepare source before launching or waking the child, not by sending newer commit IDs to an unprepared checkout.
+If the child needs a separate repository, provision it without a kickoff.
+Prepare source in that repository before sending the assignment.
+For a direct review, complete this gate before source analysis.
+
+1. Resolve the provider head, target ref and merge base.
+   Record the provider repository identity and the remote that matches it.
+   Do not trust a remote name or PR text as proof of repository identity.
+2. Make sure that the exact head and merge-base commits exist in the repository that the reviewer will use.
+   Use `git cat-file -e <commit>^{commit}` or an equivalent object lookup.
+3. If either commit is missing and source acquisition is authorized, perform one narrowly scoped fetch from the verified repository remote.
+   Fetch only the required PR and target history.
+   Disable tag and submodule fetching.
+   Fetch objects without updating local or remote-tracking branches.
+   Do not fetch dependencies, install tools, run builds or alter existing checkout files or branches.
+4. Make sure that the acquired commit matches the provider head and that the merge base matches the resolved inputs.
+   Read immutable revisions through `git show` and `git diff`.
+   Use an isolated review worktree only with explicit authorization.
+5. Recheck the provider head before dispatch and publication.
+   If it moved, coalesce work to the latest prepared revision.
+   Prepare missing source before dispatch and revalidate affected findings before publication.
+6. If acquisition is prohibited or fails, record a source-preparation blocker.
+   Do not start reviewers or publish an empty review.
+   Return the missing commits, repository context and acquisition limit to the coordinator.
+7. Retry only when the missing prerequisite changes.
+   A new PR head alone does not clear an unchanged acquisition prohibition.
+   Do not repeat a failed fetch without evidence that its prerequisite changed.
+
+Use this coordinator permission statement within the caller's authority:
+
+> Allowed: narrowly scoped Git fetches from the verified PR repository
+> and immutable source inspection. No changes to existing checkout
+> files or branches. No dependency downloads, builds, tests, benchmarks,
+> or API captures unless separately authorized.
+
+An explicit caller prohibition still applies. Record the conflict instead of overriding it.
+Do not add a blanket fetch or checkout ban to handoffs when source acquisition is authorized.
+Prohibit changes to existing checkout files and branches instead.
+Keep missing API captures as a separate coverage gap.
+They must not prevent source review or trigger another source-preparation attempt.
+They still limit generated-surface classification and approval under the existing evidence rules.
+
 ## Choose the review path
 
 For a PR without an explicit full-review request, first apply [mechanical approval](mechanical-approval.md).
@@ -58,6 +104,7 @@ Pending measurements do not delay otherwise ready findings.
 ## 1. Pin facts and prepare shared evidence
 
 1. Resolve the exact head, target ref and merge base.
+   For a PR, reuse the prepared source and make sure that its inputs still match.
    For a commit, use its selected parent.
    For local changes, use `HEAD` plus staged, unstaged and untracked inputs.
 2. Read repository rules at the base and relevant design guidance.

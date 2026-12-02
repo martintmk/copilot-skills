@@ -89,6 +89,12 @@ The [full Review Lens procedure](skills/review-lens/SKILL.md) considers all revi
 areas and applies specialists where the change creates material risk.
 It keeps connected source changes together and delegates when that improves evidence or throughput.
 Shared discovery and matching artifacts avoid repeated setup.
+Before dispatch, [source preparation](skills/review-lens/SKILL.md#prepare-pr-source-before-review)
+requires the exact provider head and merge base in the reviewer's repository.
+Authorized acquisition uses one narrowly scoped fetch from the verified PR remote without changing existing checkout files or branches.
+Missing source blocks dispatch and empty review publication.
+An unchanged acquisition prohibition remains blocked across new PR heads.
+Missing API captures remain separate coverage gaps and do not prevent source review.
 Unknown relevance remains an open question, not an exclusion.
 Initial routing uses the complete path inventory and affected contracts.
 Risk signals such as unsafe or FFI boundaries, lock ordering, async
@@ -240,6 +246,9 @@ One same-session automation polls every 15 minutes from a saved coverage boundar
 New replies to old roots count. A recent page alone does not prove complete coverage.
 
 Each PR has one owned child and one rolling report.
+The coordinator prepares source before launching or waking that child.
+Its handoff permits scoped source fetches and immutable inspection within the caller's authority.
+Builds, tests, benchmarks, dependency downloads and API captures need separate authorization.
 The child uses [Review Delivery](skills/review-delivery/SKILL.md#rolling-reports) for PR writes and returns a confirmed receipt.
 The coordinator tracks that receipt without repeating analysis or publication rules.
 New heads, retargeting, changed merge bases and explicit requests make work due.

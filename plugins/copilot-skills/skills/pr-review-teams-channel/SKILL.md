@@ -60,12 +60,13 @@ scheduled tick, not repeated status polling.
 
 | State or event | Action |
 | --- | --- |
-| First request | Start a full review. |
+| First request | Prepare source, then start a full review. |
 | New head, retarget, changed merge base or new explicit request | Record due work. Coalesce to the latest revision and all unhandled requests. |
 | Target tip advances, but merge base and PR diff stay unchanged | Retain coverage. Refresh integration/CI facts, not every review area. |
 | Child is working | Record pending triggers. Do not dispatch another review. |
 | Complete analysis, partial delivery | Recover missing writes from saved results. Do not repeat the review. |
-| Incomplete analysis or known failure | Retry only after a revision/request change, a proven blocker change or an explicit retry request. |
+| Source-preparation blocker | Retry only when the missing prerequisite changes. A new head or request does not clear an unchanged acquisition prohibition. |
+| Other incomplete analysis or known failure | Retry only after a revision/request change, a proven blocker change or an explicit retry request. |
 | Unchanged handled revision/request | Do nothing. |
 
 Start at most one due full review per cooldown window. Measure from the last
@@ -74,6 +75,31 @@ completion cooldown, but also grants no retry on every tick.
 Write recovery does not start another review or bypass the submitted-review cooldown.
 Retain pending work until verified delivery accounts for it.
 
+## Prepare source before dispatch
+
+The coordinator prepares source before launching or waking the review child.
+Follow [Review Lens source preparation](../review-lens/SKILL.md#prepare-pr-source-before-review) for every due source review.
+That procedure owns commit acquisition, immutable inspection and preparation failures.
+
+1. Resolve the provider head, target ref and merge base against the verified PR repository.
+2. Make sure that the exact head and merge-base commits exist in the repository that the child will use.
+3. If either is missing and acquisition is authorized, perform one narrowly scoped fetch from the verified repository remote.
+   Do not fetch dependencies, install tools, run builds or alter existing checkout files or branches.
+4. Make sure that the acquired commit matches the provider head.
+   Use `git show` and `git diff` on immutable revisions, or an explicitly authorized isolated review worktree.
+5. Recheck the provider head before dispatch and publication.
+   If it moved, coalesce to the latest prepared revision under Review Lens.
+6. If acquisition is prohibited or fails, save a source-preparation blocker.
+   Do not start reviewers or publish an empty review.
+7. Retry only when the missing prerequisite changes.
+   A new PR head alone does not clear an unchanged acquisition prohibition.
+
+If a child needs a separate repository, provision it idle without a kickoff.
+Prepare source there before sending its review assignment.
+Do not repeatedly send newer commit IDs to the same unprepared checkout.
+Keep missing API captures as a separate coverage gap.
+They must not prevent source review.
+
 ## Use one child and one writer
 
 Reuse an idle coordinator-owned child for the same PR. Never take over an
@@ -81,7 +107,8 @@ unrelated session or interpret an unknown activity state as idle.
 If another session already reviews this PR, defer dispatch until ownership is clear.
 For GitHub, use the native PR-linked session capability.
 For ADO, create a child in the matching project with the canonical PR identity, not a GitHub-only opener.
-Use the discovered schemas for coordination, completion notifications and an autopilot kickoff.
+Use the discovered schemas for coordination and completion notifications.
+Send an autopilot kickoff only after source preparation succeeds.
 If the required child capability is absent, retain the request as blocked.
 
 The child owns PR writes through Review Delivery. The coordinator owns Teams
@@ -93,16 +120,25 @@ Pass one compact assignment:
 > Run a full review of `<PR>` at `<head, target ref, merge base>` with `review-lens`.
 > Resume `<saved result>` if this is delivery recovery, not a new review.
 > Apply `pr-review-teams-channel` reconciliation and `review-delivery`.
+> Prepared source: `<repository location, verified remote identity, head, target ref, merge base>`.
+> Allowed: narrowly scoped Git fetches from the verified PR repository
+> and immutable source inspection. No changes to existing checkout
+> files or branches. No dependency downloads, builds, tests, benchmarks,
+> or API captures unless separately authorized.
 > Allowed writes: review comments, the owned rolling report and eligible votes.
 > Resolve only owned non-actionable threads under Review Delivery's rules.
 > Do not change code, labels, reviewers or merge state.
 > Cooldown: `<duration, last reconciled time, next submission time>`.
 > Existing output: `<report ID, review IDs, finding/thread map, pending writes>`.
-> Triggers: `<unhandled request IDs>`. Inherit the parent's execution limits.
+> Triggers: `<unhandled request IDs>`. Other execution limits: `<confirmed limits>`.
+> Missing API captures: `<separate coverage gap, if any>`. Continue source review.
 > Return coverage revision, current revalidated revision, outcome, report URL/ID,
 > finding/thread map, confirmed publication, pending operations and benchmark state.
 
 Supply facts, not placeholders. Keep full bodies and logs in child-owned artifacts.
+Do not replace the source permission statement with a blanket fetch or checkout ban.
+An explicit caller prohibition still applies and blocks acquisition, not unrelated prepared reviews.
+Record that blocker instead of claiming that the skill grants an exception.
 Do not add PR creation instructions to a review assignment.
 Match the [delivery receipt](../review-delivery/SKILL.md#human-review-label-and-completion) to the assigned revisions and pending writes.
 If receipt fields are missing, request those fields or write recovery from the same child.
@@ -140,6 +176,9 @@ database. Do not write scheduler or cache files in the repository.
 - Channel/repository identity, automation ID, cooldown and last complete channel boundary.
 - Request IDs and preparation-reply IDs.
 - Per PR: owned child ID, active assignment, reviewed revisions, outcome and blockers.
+- Prepared source: repository location, verified remote identity, exact head, target ref and merge base.
+- Source-preparation blocker: missing commits, acquisition permission or failure, and the prerequisite that must change before retry.
+- Missing API captures and other evidence gaps, separate from source-preparation status.
 - Report/review IDs, finding-to-thread map, confirmed/pending writes and last reconciled time.
 - Pending benchmark owner, pinned revisions, state and follow-up report ID.
 - Latest pending revision and requests, plus the last reported blocker.
