@@ -41,7 +41,7 @@ Do not repeat a command, reviewer handoff or setup attempt when no relevant inpu
 
 | Blocker | Adaptive response | Required boundary |
 | --- | --- | --- |
-| Source acquisition prohibited or failed | Retain the source-preparation blocker until its missing prerequisite changes | No reviewer dispatch or empty review publication |
+| Source acquisition prohibited or failed | Keep the blocker for new source analysis. [Refresh and deliver saved findings](#when-the-head-moves). | No dispatch against missing source or empty review publication |
 | Tool or setup failure | Diagnose the cause, use another supported tool or repair the prerequisite within existing permissions | Keep inputs and configuration comparable |
 | Reviewer or context limit | Continue directly, narrow the unfinished scope or transfer it with saved evidence | Do not repeat completed work |
 | Missing API or test evidence | Finish independent source review and retain proved observations | Do not claim the missing classification |
@@ -188,24 +188,33 @@ Record their owner, inputs and state, then use Review Delivery for an authorized
 
 ## When the head moves
 
-Recheck the provider head before dispatch and publication.
-Coalesce pending work to the latest revision and complete [source preparation](SKILL.md#prepare-pr-source-before-review) before dispatch.
-Do not send newer commit IDs to a child whose source-preparation blocker remains unchanged.
-Revalidate against the new inputs before publication.
-Use the delta and affected-contract graph to decide what work must repeat.
-Reuse completed work only when its inputs and dependencies still match.
+A push while a full or focused review is in progress calls for a findings refresh, not another full review.
+Keep the reviewed commit, coverage gaps, finding evidence and confirmed write IDs. Use saved results even if the reviewers stopped.
 
-| Change | Minimum response |
-| --- | --- |
-| Retarget, merge-base change, rebase or force push | Rebuild scope and reassess affected work |
-| New commits | Review the delta and every contract it can affect |
-| Target-tip-only change | Refresh integration and CI claims |
-| Local input digest change | Review the changed local inputs |
+1. Read the latest head for the same open PR. Compare the target ref and merge base when available.
+   Record the observed head separately from the commit each finding was last verified against.
+2. Compare the reviewed and latest revisions only for the existing findings.
+   If local objects are missing, try the [permitted narrow fetch](SKILL.md#prepare-pr-source-before-review) or read the provider's source and diff at those commits.
+   If one route fails, use the other when permitted. Neither requires switching the checkout.
+   Follow each finding through changed callers, dependencies, tests and discussion that affect its evidence.
+   A moved line alone proves neither a fix nor a defect.
+3. Give each finding a result. A missing object or truncated diff limits only claims that need the missing evidence.
 
-For an incremental refresh, preserve the original review revision and record the newly assessed revision.
-Revalidate every surviving finding against current code and discussion.
-Remove fixed findings, update moved evidence and mark uncertainty as a limit.
-Refresh compatibility reports only when their evidence still matches.
+   | Result at the observed head | Evidence and delivery |
+   | --- | --- |
+   | Still applies | The current code still demonstrates the defect. Carry the finding to its current location. |
+   | Fixed | The change removes the cause or its impact. Exclude it from current findings. Keep the evidence in the review record. |
+   | Not verified | The available evidence proves neither outcome. Deliver the finding at its last verified commit, not as a current defect. |
 
-If inputs move during publication, preserve confirmed provider IDs and return pending work for revalidation.
-Never present historical findings or measurements as current without explicit permission.
+4. Send the results to [Review Delivery](../review-delivery/SKILL.md#publish-findings-after-a-push) in the same run.
+   If the head moves again during publication, do not wait for a stable branch.
+   Keep confirmed writes and deliver unchecked findings in the revision-qualified report.
+   Leave new-finding review of later commits for a separately due or requested review.
+
+For a retarget, rebase, force push or changed merge base, use the new cumulative PR diff to establish scope.
+Do not assume the old commit is an ancestor or the defect still belongs to this PR.
+Rebuild coverage before giving a new verdict, not before delivering qualified findings.
+If only the target tip changed and the diff is unchanged, refresh integration and CI claims.
+For changed local inputs, review the changed inputs before reporting them as current.
+
+This refresh does not renew [mechanical eligibility](mechanical-approval.md#5-deliver-and-retain-evidence) or make old benchmark measurements current.
