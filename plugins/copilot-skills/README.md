@@ -55,7 +55,7 @@ the entry-point guide.
 | [`review-public-docs`](skills/review-public-docs/SKILL.md) | A helper that returns scoped public docs from rustdoc JSON; no findings or verdict. |
 | [`review-delivery`](skills/review-delivery/SKILL.md) | GitHub, ADO or local delivery for full reviews, mechanical approvals and benchmark follow-ups, with current inline anchors and partial-write recovery. |
 | [`pr-review-teams-channel`](skills/pr-review-teams-channel/SKILL.md) | GitHub and ADO reviews from Teams requests across any resolvable repository (with automatic `add_repository` registration and best-effort API fallback), one child per PR in the target project, inline findings, one rolling report, 15-minute polling and a four-hour default cooldown. |
-| [`pr-auto-approve-teams-channel`](skills/pr-auto-approve-teams-channel/SKILL.md) | Watches a Teams PR announcement channel for GitHub or ADO PRs in any resolvable repository, waits for pending CI, attempts best-effort repository registration only when local API proof is needed, and auto-approves eligible non-controversial PRs cheaply under the user identity with no child sidebar sessions and no comments on skipped PRs. |
+| [`pr-auto-approve-teams-channel`](skills/pr-auto-approve-teams-channel/SKILL.md) | Watches a Teams PR announcement channel on a cheap coordinator, routes PR evaluations to one reusable child session on a stronger model, waits for pending CI, and auto-approves eligible non-controversial PRs under the user identity with no comments on skipped PRs. |
 | [`feedback-autonomy`](skills/feedback-autonomy/SKILL.md) | Handles eligible automation and same-human PR-author instructions; finishes independent work before batching remaining approvals. |
 | [`minimal-local-validation`](skills/minimal-local-validation/SKILL.md) | Runs `cargo check` only for changed Rust crates, leaves comprehensive validation to CI, and continues queued work or prompts without waiting for checks. |
 | [`teams-self-message`](skills/teams-self-message/SKILL.md) | Delivery to the user's own Teams chat. |
@@ -280,10 +280,11 @@ not deleted. Editing skills does not start or reconfigure live monitors.
 
 [`pr-auto-approve-teams-channel`](skills/pr-auto-approve-teams-channel/SKILL.md) watches a
 user-provided Teams PR announcement channel for GitHub or ADO PRs in any resolvable repository (or an optional user-provided filter).
-It extracts each announced open PR canonical host, repository and ID, investigates eligibility inside the single coordinator session with no per-PR child sidebar sessions, and calls Review Lens lightweight approval in approve-only mode.
-It inspects diffs, files and CI directly via GitHub or Azure DevOps APIs across repositories, attempting best-effort `add_repository` registration only when local Rust `cargo public-api` proof is needed and automatic registration is consented.
+A cheap coordinator handles 15-minute polling, cheap metadata filters, CI waiting across ticks and final approval votes, while one reusable evaluator child session on a stronger model handles PR eligibility analysis one PR at a time inside fresh ephemeral in-session subagents.
+The evaluator child inspects diffs, files and CI directly via GitHub or Azure DevOps APIs across repositories, with best-effort `add_repository` registration only when local Rust `cargo public-api` proof is needed and automatic registration is consented.
+The coordinator rotates and archives the single evaluator child when its history grows large so at most one child appears in the sidebar.
 Eligible PRs with passing CI get one AI-attributed approval under the user identity through Review Delivery.
-Eligible PRs with pending CI keep their pinned eligibility proof and get approved on a later 15-minute tick once checks pass, without repeating code analysis for the same commit.
+Eligible PRs with pending CI keep their pinned eligibility proof and get approved by the coordinator on a later 15-minute tick once checks pass, without waking the evaluator child again for the same commit.
 Non-eligible PRs (or PRs needing unavailable local API captures) are skipped locally with no PR comments, no label changes, no Teams replies and no full review.
 
 ```text
@@ -291,6 +292,9 @@ Use pr-auto-approve-teams-channel.
 
 Announcement channel:
 https://teams.microsoft.com/l/channel/...
+
+Evaluator model:
+<stronger model id>
 
 Automatically register new repositories when needed: yes
 ```
