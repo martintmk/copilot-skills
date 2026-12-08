@@ -176,6 +176,7 @@ Missing measurements limit performance claims, not finished source-review covera
 
 Use this content only after the [mechanical eligibility procedure](../review-lens/mechanical-approval.md) succeeds.
 Preserve the exact AI attribution. Name the category, decisive evidence and assessed head.
+If a proven issue fix includes a bounded compatible public addition, name that addition and why existing callers remain compatible instead of claiming no API changes.
 Use accessible evidence links, not local artifact paths.
 State that this is not a full review and that benchmarks were not run.
 Keep full contract and test evidence in artifacts.
@@ -186,7 +187,8 @@ The following is an example:
 **Posted by an AI agent**
 
 Lightweight mechanical approval at <head>: <category and concise evidence>.
-No public contract or generated surface changes. Existing test expectations and coverage are preserved.
+No public contract or generated surface changes (or: includes compatible addition `<item>` required for the fix; no breaking contract changes).
+Existing test expectations and coverage are preserved.
 All current checks passed. This is not a full risk-based review. Benchmarks were not run.
 ```
 

@@ -81,7 +81,11 @@ Keep one owner for a continuous trace by default, but split or transfer work whe
 Combine areas that need the same evidence and return distinct findings only when their conclusions differ.
 Do not duplicate completed analysis to seek agreement.
 
-Inherit the session's model, tools, permissions and execution limits.
+When delegating specialist checks (such as public API, Rustdoc or test checks), use ephemeral in-session subagents.
+Never call `create_session` to spawn app child sessions or standalone child chats for specialist checks, retries or newer commits.
+App child sessions and standalone chats remain in the sidebar and clutter the workspace.
+
+Inherit the session model, tools, permissions and execution limits.
 Newer models can choose different decomposition and tool strategies while preserving the evidence outcomes in this file.
 
 ### Combine test review
@@ -103,6 +107,7 @@ Source, discussion and docs can explain impact or disprove an interpretation.
 They cannot replace missing generated output or turn an incomplete comparison into no change.
 
 An isolated reviewer context is optional.
+If you use an isolated context, run an ephemeral in-session subagent. Never create a standalone app child chat (`create_session` with `session_kind: "chat"`).
 Track which claims come from generated output and which come from source.
 When using `review-public-api`, follow its evidence rules and keep renderer limits explicit.
 Docs can remove or narrow a design concern when they show intended use.

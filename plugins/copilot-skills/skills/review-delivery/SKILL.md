@@ -76,13 +76,16 @@ Unchecked findings cannot authorize labels or thread resolution. Missing API evi
 ## Lightweight mechanical approval
 
 Accept only complete proof from the [mechanical procedure](../review-lens/mechanical-approval.md), not an incomplete full review renamed as mechanical.
-Require current, complete public-contract, generated-surface and test evidence
-with combined `not required`.
+Require current, complete public-contract, generated-surface and test evidence.
+Breaking public contract changes, breaking generated-surface changes and breaking integration-test changes always disqualify this mode.
+For categories other than a proven issue fix, require combined human-review policy `not required`.
+For a proven issue fix, a bounded compatible public addition proved under the mechanical procedure is permitted without adding `human-review-required`.
 Use the [lightweight summary](findings-contract.md#lightweight-mechanical-summary), keeping the reports as supporting evidence.
 
 Before submission, refresh every mechanical prerequisite, including CI, labels, discussion and active review holds.
 An unresolved substantive finding or changed eligibility returns this mode to the caller without voting.
 Apply the action table and common write gates.
+In approve-only mode for the requester or posting account own PR, skip provider writes completely.
 Do not start a monitor, dismiss reviews or add a human-review label through this mode.
 
 ## Benchmark follow-up
@@ -188,7 +191,8 @@ For ADO, count individual positive reviewer votes, not assumed group membership.
 
 The mechanical row does not claim complete full-review coverage.
 Its required evidence must be complete. Missing eligibility proof means no lightweight approval.
-The most restrictive row wins. Preserve serious findings when voting restrictions
+For a proven mechanical issue fix with a bounded compatible addition, the mechanical row permits `APPROVE` or `Approved` when no breaking change, existing `human-review-required` label, own-PR rule or active change request applies.
+Otherwise, the most restrictive row wins. Preserve serious findings when voting restrictions
 prevent a blocking action. Do not call the review clean or discard those findings.
 An approval sentence does not replace a confirmed provider vote.
 Follow a caller's narrower write scope or submission cooldown.

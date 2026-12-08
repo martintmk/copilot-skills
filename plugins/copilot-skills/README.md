@@ -39,7 +39,7 @@ the entry-point guide.
 | Skill | Use it for |
 | --- | --- |
 | [`crate-change-coordinator`](skills/crate-change-coordinator/SKILL.md) | Processes user-sized batches sequentially with inherited model configuration and GitHub Agent merge for CI repairs and eligible bot feedback. Keeps automatic merging off. Announces green PRs in Teams and learns after each merge. |
-| [`review-lens`](skills/review-lens/SKILL.md) | Lightweight approval for proven mechanical PRs with no API changes, or risk-based reviews that use relevant specialist skills and evidence. |
+| [`review-lens`](skills/review-lens/SKILL.md) | Lightweight approval for proven test, coverage, mutation, mechanical and regression-free issue-fix PRs, or risk-based reviews that use relevant specialist skills and evidence. |
 | [`review-api-design`](skills/review-api-design/SKILL.md) | Changed public contracts, construction, traits, semver coupling, compatibility classification, and error/panic conventions. |
 | [`review-correctness`](skills/review-correctness/SKILL.md) | Behavioral defects proved by focused reproductions or complete source traces, including unsafe/FFI soundness, parsing and deadlocks. |
 | [`review-tests`](skills/review-tests/SKILL.md) | Test-first review of lost coverage, behavior changes even without test edits, test style and supported test utilities. |
@@ -54,7 +54,8 @@ the entry-point guide.
 | [`review-integration-tests`](skills/review-integration-tests/SKILL.md) | Affected package `tests/` contracts, including shared inputs, target discovery and a human-review signal for breaking behavioral changes. |
 | [`review-public-docs`](skills/review-public-docs/SKILL.md) | A helper that returns scoped public docs from rustdoc JSON; no findings or verdict. |
 | [`review-delivery`](skills/review-delivery/SKILL.md) | GitHub, ADO or local delivery for full reviews, mechanical approvals and benchmark follow-ups, with current inline anchors and partial-write recovery. |
-| [`pr-review-teams-channel`](skills/pr-review-teams-channel/SKILL.md) | GitHub and ADO reviews from Teams requests, with one child per PR, inline findings, one rolling report, 15-minute polling and a four-hour default cooldown. |
+| [`pr-review-teams-channel`](skills/pr-review-teams-channel/SKILL.md) | GitHub and ADO reviews from Teams requests across any resolvable repository (with automatic `add_repository` registration and best-effort API fallback), one child per PR in the target project, inline findings, one rolling report, 15-minute polling and a four-hour default cooldown. |
+| [`pr-auto-approve-teams-channel`](skills/pr-auto-approve-teams-channel/SKILL.md) | Watches a Teams PR announcement channel for GitHub or ADO PRs in any resolvable repository, waits for pending CI, attempts best-effort repository registration only when local API proof is needed, and auto-approves eligible non-controversial PRs cheaply under the user identity with no child sidebar sessions and no comments on skipped PRs. |
 | [`feedback-autonomy`](skills/feedback-autonomy/SKILL.md) | Handles eligible automation and same-human PR-author instructions; finishes independent work before batching remaining approvals. |
 | [`minimal-local-validation`](skills/minimal-local-validation/SKILL.md) | Runs `cargo check` only for changed Rust crates, leaves comprehensive validation to CI, and continues queued work or prompts without waiting for checks. |
 | [`teams-self-message`](skills/teams-self-message/SKILL.md) | Delivery to the user's own Teams chat. |
@@ -64,14 +65,17 @@ the entry-point guide.
 Use `review-lens` for full reviews, or name one area for a focused review.
 For a PR without an explicit full-review request, it first tries
 [lightweight mechanical approval](skills/review-lens/mechanical-approval.md).
-This covers behavior-preserving docs and private edits, additive tests, proven regression repairs and narrow pipeline repairs.
-Every changed path must qualify. No public contract change is allowed, including additions.
+This covers pure test fixes and new coverage, coverage fixes, mutation code fixes, demonstrative issue fixes without production regressions, behavior-preserving docs and private edits, regression repairs and narrow pipeline repairs.
+Every changed path must qualify. Breaking public contract changes never qualify.
+Other than a proven issue fix, no public contract change is allowed, including additions.
+A proven issue fix can include a bounded compatible public addition when the fix requires it and tests cover it.
 
 Lightweight approval requires complete contract and test evidence, preserved coverage and every current check to pass.
+When complete path and package inventory proves that no library production code or public manifest surface changed, it establishes unchanged API without running `cargo public-api`.
 Absent, pending, failed or unknown checks withhold approval without starting a monitor.
-Other changes or incomplete classification evidence continue through the full review with reusable evidence.
+Other changes or incomplete classification evidence continue through the full review with reusable evidence, or stop locally in approve-only mode.
 Skipped specialist areas and benchmarks are not claimed as reviewed.
-Explicit full-review and benchmark requests retain their scope. The Teams coordinator continues to request full reviews.
+Explicit full-review and benchmark requests retain their scope. `pr-review-teams-channel` continues to request full reviews, while `pr-auto-approve-teams-channel` uses approve-only mode.
 
 Each layer has one owner:
 
@@ -131,7 +135,7 @@ Fast-path approval and escalation text uses it too.
 
 | Outcome | Delivery |
 | --- | --- |
-| Eligible mechanical PR | Lightweight approval with evidence, unchanged API, preserved tests and successful current checks. No full-review claim or benchmark report. |
+| Eligible mechanical PR | Lightweight approval with evidence, no breaking API changes (bounded compatible additions allowed only for proven issue fixes), preserved tests and successful current checks. No full-review claim or benchmark report. |
 | Complete | Approves when clean or non-blocking. Only serious findings can request changes, and never after two distinct approvals. |
 | Incomplete | Comment with a warning that lists unreviewed topics; no verdict or vote. |
 | Refreshed after new commits | Comment only. Separate findings verified on current code from findings last verified at an earlier commit. |
@@ -245,12 +249,16 @@ Replace the deprecated tracing helper with the workspace helper.
 ```
 
 [`pr-review-teams-channel`](skills/pr-review-teams-channel/SKILL.md) watches a
-user-provided channel for the project's GitHub or ADO repository.
+user-provided channel for GitHub or ADO review requests in any resolvable repository (or an optional user-provided filter).
 One same-session automation polls every 15 minutes from a saved coverage boundary.
 New replies to old roots count. A recent page alone does not prove complete coverage.
 
-Each PR has one owned child and one rolling report.
-The coordinator prepares source before assigning new analysis, not before resuming delivery of saved findings.
+When a request references an unregistered repository and automatic registration is consented at setup, the coordinator attempts `add_repository` before dispatching.
+Each registered PR (keyed by canonical host, repository and PR ID) has at most one owned child in its target repository project and one rolling report.
+If registration fails or is unavailable, the coordinator runs a best-effort provider-API review directly and publishes supported findings with an incomplete-review warning and no clean approval verdict.
+The coordinator and PR child run specialist checks (including public API and Rustdoc checks) directly or with ephemeral in-session subagents, never by spawning standalone app child chats.
+When sharing the checkout, the coordinator prepares source before assigning new analysis; in multi-repository mode, the target-repository PR child completes source preparation in its own checkout first.
+Resuming delivery of saved findings never requires new source preparation.
 Its handoff permits scoped source fetches and immutable inspection within the caller's authority.
 Builds, tests, benchmarks, dependency downloads and API captures need separate authorization.
 The child uses [Review Delivery](skills/review-delivery/SKILL.md#rolling-reports) for PR writes and returns a confirmed receipt.
@@ -267,8 +275,25 @@ provider tracking no longer locates the affected block.
 
 The monitor never edits code, pushes, merges, changes labels or adds reviewers.
 Required label signals remain visible as unapplied.
-Closed PRs retire from monitoring, and eligible finished children are archived,
+Closed PRs retire from monitoring, and eligible finished children and legacy helper chats are archived,
 not deleted. Editing skills does not start or reconfigure live monitors.
+
+[`pr-auto-approve-teams-channel`](skills/pr-auto-approve-teams-channel/SKILL.md) watches a
+user-provided Teams PR announcement channel for GitHub or ADO PRs in any resolvable repository (or an optional user-provided filter).
+It extracts each announced open PR canonical host, repository and ID, investigates eligibility inside the single coordinator session with no per-PR child sidebar sessions, and calls Review Lens lightweight approval in approve-only mode.
+It inspects diffs, files and CI directly via GitHub or Azure DevOps APIs across repositories, attempting best-effort `add_repository` registration only when local Rust `cargo public-api` proof is needed and automatic registration is consented.
+Eligible PRs with passing CI get one AI-attributed approval under the user identity through Review Delivery.
+Eligible PRs with pending CI keep their pinned eligibility proof and get approved on a later 15-minute tick once checks pass, without repeating code analysis for the same commit.
+Non-eligible PRs (or PRs needing unavailable local API captures) are skipped locally with no PR comments, no label changes, no Teams replies and no full review.
+
+```text
+Use pr-auto-approve-teams-channel.
+
+Announcement channel:
+https://teams.microsoft.com/l/channel/...
+
+Automatically register new repositories when needed: yes
+```
 
 This replaces `pr-review-queue-github`; there is no label-based queue in this
 version.
