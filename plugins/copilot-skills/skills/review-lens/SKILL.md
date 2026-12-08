@@ -2,12 +2,12 @@
 name: review-lens
 description: >
   Review a Rust PR, branch, commit or working-tree diff. Approve eligible
-  mechanical PRs through a lightweight path with no public contract changes.
-  Otherwise assess risk across the available specialist areas and use the
-  relevant skills and evidence. Deliver pending benchmarks separately. Use for
-  PR reviews, full reviews or "review like me". Focused requests use one area
-  skill. Not for local formatting passes, standalone API audits, specialist
-  security reviews, monitoring or merging.
+  mechanical, test, coverage, mutation and regression-free issue-fix PRs
+  through a lightweight path. Otherwise assess risk across the available
+  specialist areas and use the relevant skills and evidence. Deliver pending
+  benchmarks separately. Use for PR reviews, full reviews or "review like me".
+  Focused requests use one area skill. Not for local formatting passes,
+  standalone API audits, specialist security reviews, monitoring or merging.
 ---
 
 # Review Lens
@@ -20,10 +20,9 @@ For a focused request, prepare only that area and still use Review Delivery.
 ## Prepare PR source before review
 
 Before dispatching a source reviewer, prepare the exact PR revision.
-For a delegated review, the coordinator owns this prerequisite.
-Prepare source before assigning new source analysis, not by sending newer commit IDs to an unprepared checkout.
-If the child needs a separate repository, provision it without a kickoff.
-Prepare source in that repository before sending the assignment.
+For a single-repository delegated review, the coordinator owns this prerequisite and prepares source before assigning new source analysis, not by sending newer commit IDs to an unprepared checkout.
+If the child needs a separate repository within the coordinator workspace, provision it without a kickoff and prepare source in that repository before sending the assignment.
+When a multi-repository coordinator has no local workspace access to the target repository checkout, the target-repository PR child owns this gate first using the coordinator resolved repository identity, revisions and source-acquisition permission statement before starting any source reviewer.
 For a direct review, complete this gate before source analysis.
 
 1. Resolve the provider head, target ref and merge base.
@@ -67,10 +66,13 @@ They still limit generated-surface classification and approval under the existin
 ## Choose the review path
 
 For a PR without an explicit full-review request, first apply [mechanical approval](mechanical-approval.md).
-An eligible PR gets a lightweight approval instead of the risk-based full review, within the caller's write permissions.
+This lightweight path covers pure test fixes and new coverage, coverage fixes, mutation code fixes, demonstrative issue fixes without production behavioral regressions, docs and private mechanical edits, regression repairs and pipeline repairs.
+Bounded compatible public additions qualify only as part of a proven issue fix.
+An eligible PR gets a lightweight approval instead of the risk-based full review, within the caller write permissions.
 The complete PR must qualify. A small diff or reassuring title is not proof.
 
 An explicit full-review request from the user or caller skips this path.
+An approve-only caller (such as `pr-auto-approve-teams-channel`) stops after lightweight classification instead of starting a full review.
 Focused reviews, branches, commits and working-tree reviews keep their existing scope.
 Explicit benchmark requests retain their requested scope. Report-only mode never authorizes a vote.
 The lightweight path starts no monitor.
@@ -128,6 +130,7 @@ Pending measurements do not delay otherwise ready findings.
 
 1. [Choose owners](coordinator-reference.md#choose-review-owners) from connected work and available context.
    Review directly when delegation adds no value.
+   When delegating specialist areas (including public API, Rustdoc or test checks), use ephemeral in-session subagents, never app child sessions or standalone child chats (`create_session`).
 2. Load the relevant area skills and give each owner the facts needed for its scope.
    Let the owner choose an efficient reading and tool strategy while satisfying each evidence contract.
 3. Preserve independent evidence for changed tests and generated Rust surface output.
